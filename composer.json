@@ -1,0 +1,93 @@
+{
+  "name": "reactwoo/reactwoo-geocore",
+  "description": "Shared geolocation engine for ReactWoo products, backed by MaxMind GeoLite2.",
+  "type": "wordpress-plugin",
+  "license": "GPL-2.0-or-later",
+  "require": {
+    "php": ">=8.1",
+    "geoip2/geoip2": "^3.4.0",
+    "maxmind-db/reader": "^1.13.0"
+  },
+  "require-dev": {
+    "phpunit/phpunit": "^9.6"
+  },
+  "autoload": {
+    "psr-4": {
+      "RWGC\\": "includes/"
+    }
+  },
+  "scripts": {
+    "test": "phpunit -c phpunit.xml.dist",
+    "test:rules": "php tests/test-rule-condition-evaluator.php",
+    "test:rwgc-rule-evaluator": "php tests/test-rwgc-rule-evaluator.php",
+    "test:library-rule-lookup": "php tests/test-rwgc-library-rule-lookup.php",
+    "test:visibility-rule-status": "php tests/test-rwgc-visibility-rule-status.php",
+    "test:geoip-ip": "php tests/test-rwgc-geoip-ip.php",
+    "test:elementor-preview-bypass": "php tests/test-rwgc-elementor-preview-bypass.php",
+    "test:country-hydrate": "node tests/test-rwgc-country-hydrate.js",
+    "test:elementor-rule-status": "node tests/test-rwgc-elementor-rule-status.js",
+    "test:geo-content-block": "node tests/test-rwgc-geo-content-block.js",
+    "test:returning-visitor": "php tests/test-rwgc-returning-visitor.php",
+    "test:ai-snapshot": "php tests/test-rwgc-ai-snapshot.php",
+    "test:contracts": "php tests/test-rwgc-contracts.php",
+    "test:platform-capabilities": "php tests/test-rwgc-platform-capabilities.php",
+    "test:decision-runtime": "php tests/test-rwgc-decision-runtime.php",
+    "test:decision-perf": "php tests/test-rwgc-decision-perf.php",
+    "test:decision-parity": "php tests/test-rwgc-decision-parity.php",
+    "test:experience-slots": "php tests/test-rwgc-experience-slots.php",
+    "test:elementor-experience-slots": "php tests/test-rwgc-elementor-experience-slots.php",
+    "test:gutenberg-experience-slot": "php tests/test-rwgc-gutenberg-experience-slot.php",
+    "test:components": "php tests/test-rwgc-components.php",
+    "test:variants": "php tests/test-rwgc-variants.php",
+    "test:cloud-connector": "php tests/test-rwgc-cloud-connector.php",
+    "test:cloud-migration": "php tests/test-rwgc-cloud-migration.php",
+    "test:cloud-health": "php tests/test-rwgc-cloud-health.php",
+    "test:cloud-security": "php tests/test-rwgc-cloud-security.php",
+    "test:request-decision": "php tests/test-rwgc-request-decision.php",
+    "test:entitlements": "php tests/test-rwgc-entitlements.php",
+    "test:wporg-build": "php tests/test-rwgc-wporg-build.php && python3 tests/test-rwgc-wporg-zip-guard.py && python3 tests/test-rwgc-wporg-upload-precheck.py",
+    "test:recommendations": "php tests/test-rwgc-recommendations.php",
+    "test:all": [
+      "@test",
+      "@test:rules",
+      "@test:rwgc-rule-evaluator",
+      "@test:library-rule-lookup",
+      "@test:visibility-rule-status",
+      "@test:geoip-ip",
+      "@test:elementor-preview-bypass",
+      "@test:country-hydrate",
+      "@test:elementor-rule-status",
+      "@test:geo-content-block",
+      "@test:returning-visitor",
+      "@test:ai-snapshot",
+      "@test:contracts",
+      "@test:platform-capabilities",
+      "@test:decision-runtime",
+      "@test:decision-perf",
+      "@test:decision-parity",
+      "@test:experience-slots",
+      "@test:elementor-experience-slots",
+      "@test:gutenberg-experience-slot",
+      "@test:components",
+      "@test:variants",
+      "@test:cloud-connector",
+      "@test:cloud-migration",
+      "@test:cloud-health",
+      "@test:cloud-security",
+      "@test:request-decision",
+      "@test:entitlements",
+      "@test:recommendations",
+      "@test:wporg-build"
+    ]
+  },
+  "config": {
+    "optimize-autoloader": true,
+    "sort-packages": true,
+    "platform": {
+      "php": "8.2.31"
+    }
+  },
+  "minimum-stability": "stable",
+  "prefer-stable": true
+}
+
