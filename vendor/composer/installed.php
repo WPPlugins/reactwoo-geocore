@@ -1,9 +1,9 @@
 <?php return array(
     'root' => array(
         'name' => 'reactwoo/reactwoo-geocore',
-        'pretty_version' => 'v1.9.21',
-        'version' => '1.9.21.0',
-        'reference' => '07b94db108e7251de7d5b51d4f6badc10795c9f8',
+        'pretty_version' => 'v1.9.22',
+        'version' => '1.9.22.0',
+        'reference' => '9f185d5845b72dd9904405ca456b8fa0a9a048c4',
         'type' => 'wordpress-plugin',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
@@ -47,9 +47,9 @@
             'dev_requirement' => false,
         ),
         'reactwoo/reactwoo-geocore' => array(
-            'pretty_version' => 'v1.9.21',
-            'version' => '1.9.21.0',
-            'reference' => '07b94db108e7251de7d5b51d4f6badc10795c9f8',
+            'pretty_version' => 'v1.9.22',
+            'version' => '1.9.22.0',
+            'reference' => '9f185d5845b72dd9904405ca456b8fa0a9a048c4',
             'type' => 'wordpress-plugin',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),
