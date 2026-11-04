@@ -27,6 +27,21 @@ class RWGC_MaxMind {
 	const SCHEDULE_VERSION_OPTION = 'rwgc_maxmind_schedule_version';
 
 	/**
+	 * Free GeoLite2 sign-up. https://www.maxmind.com/en/geolite2/signup redirects here.
+	 */
+	const GEO_LITE_SIGNUP_URL = 'https://www.maxmind.com/en/create-account';
+
+	/**
+	 * Account → Manage License Keys. Login required. A new key is shown only once.
+	 */
+	const LICENSE_KEYS_URL = 'https://www.maxmind.com/en/accounts/current/license-key';
+
+	/**
+	 * Account → Account Information, where the numeric Account ID is shown.
+	 */
+	const ACCOUNT_INFO_URL = 'https://www.maxmind.com/en/accounts/current/edit';
+
+	/**
 	 * Register the cron callback and schedule.
 	 *
 	 * @return void
@@ -431,6 +446,33 @@ class RWGC_MaxMind {
 	public static function db_exists() {
 		$path = self::get_db_path();
 		return is_string( $path ) && $path !== '' && file_exists( $path );
+	}
+
+	/**
+	 * Whether a usable database is already on disk.
+	 *
+	 * Unlike {@see get_db_path()}, this does not copy a legacy file or write
+	 * settings. The Dashboard notice runs inside admin-header.php, before
+	 * index.php prints the widgets, so a copy or option write there aborts
+	 * the rest of the screen.
+	 *
+	 * @return bool
+	 */
+	public static function has_usable_database() {
+		$configured = '';
+		if ( class_exists( 'RWGC_Settings', false ) ) {
+			$settings = RWGC_Settings::get_settings();
+			if ( isset( $settings['db_file_path'] ) && is_string( $settings['db_file_path'] ) ) {
+				$configured = $settings['db_file_path'];
+			}
+		}
+		if ( '' !== $configured && self::db_is_usable( $configured ) ) {
+			return true;
+		}
+		if ( self::db_is_usable( self::get_canonical_db_path() ) ) {
+			return true;
+		}
+		return null !== self::find_legacy_db_path();
 	}
 
 	/**

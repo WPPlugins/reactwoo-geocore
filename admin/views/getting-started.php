@@ -103,6 +103,41 @@ $rwgc_goal_label    = isset( $rwgc_goal_labels[ $rwgc_goal ] ) ? $rwgc_goal_labe
 	<section class="rwgc-suite-wizard-section" aria-labelledby="rwgc-wz-s2">
 		<h2 id="rwgc-wz-s2" class="rwgc-suite-wizard-section__title"><?php esc_html_e( 'Step 2 — Environment checklist', 'reactwoo-geocore' ); ?></h2>
 		<p class="description"><?php esc_html_e( 'Fix anything marked “needs setup” before relying on geo in production. Links open the right Geo Core screen.', 'reactwoo-geocore' ); ?></p>
+		<?php
+		$rwgc_maxmind_screen = function_exists( 'rwgc_get_maxmind_admin_url' ) ? rwgc_get_maxmind_admin_url() : admin_url( 'admin.php?page=rwgc-integrations-maxmind' );
+		?>
+		<div class="rwgc-card">
+			<?php
+			RWGC_Admin_UI::render_numbered_steps(
+				array(
+					array(
+						'label' => __( 'Sign up for a free GeoLite2 account', 'reactwoo-geocore' ),
+						'hint'  => sprintf(
+							/* translators: %s: MaxMind sign-up URL. */
+							__( '<a href="%s" target="_blank" rel="noopener noreferrer">Create an account</a>. No payment is required.', 'reactwoo-geocore' ),
+							esc_url( RWGC_MaxMind::GEO_LITE_SIGNUP_URL )
+						),
+					),
+					array(
+						'label' => __( 'Generate a license key and copy it', 'reactwoo-geocore' ),
+						'hint'  => __( 'Open Account → Manage License Keys. MaxMind shows the full key only once.', 'reactwoo-geocore' ),
+					),
+					array(
+						'label' => __( 'Paste the Account ID and license key', 'reactwoo-geocore' ),
+						'hint'  => sprintf(
+							/* translators: %s: MaxMind screen URL. */
+							__( 'Enter both on the <a href="%s">MaxMind screen</a>, then click Save credentials.', 'reactwoo-geocore' ),
+							esc_url( $rwgc_maxmind_screen )
+						),
+					),
+					array(
+						'label' => __( 'Download the country database', 'reactwoo-geocore' ),
+						'hint'  => __( 'Click Download / refresh database to fetch the file now. Saving credentials does not download it. With automatic updates left on, the first download is scheduled for about one to seven hours later, then about twice a week.', 'reactwoo-geocore' ),
+					),
+				)
+			);
+			?>
+		</div>
 		<div class="rwgc-suite-readiness">
 			<table class="widefat striped">
 				<thead>
