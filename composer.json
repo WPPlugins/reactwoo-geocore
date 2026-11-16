@@ -27,6 +27,7 @@
     "test:country-hydrate": "node tests/test-rwgc-country-hydrate.js",
     "test:elementor-rule-status": "node tests/test-rwgc-elementor-rule-status.js",
     "test:geo-content-block": "node tests/test-rwgc-geo-content-block.js",
+    "test:ab-block": "node tests/test-rwgc-ab-block.js",
     "test:returning-visitor": "php tests/test-rwgc-returning-visitor.php",
     "test:ai-snapshot": "php tests/test-rwgc-ai-snapshot.php",
     "test:contracts": "php tests/test-rwgc-contracts.php",
@@ -47,6 +48,7 @@
     "test:entitlements": "php tests/test-rwgc-entitlements.php",
     "test:wporg-build": "php tests/test-rwgc-wporg-build.php && python3 tests/test-rwgc-wporg-zip-guard.py && python3 tests/test-rwgc-wporg-upload-precheck.py",
     "test:zip-js-order": "python3 tests/test-rwgc-zip-js-order.py",
+    "test:zip-reproducible": "python3 tests/test-rwgc-zip-reproducible.py",
     "test:satellite-updater": "php tests/test-rwgc-satellite-updater.php",
     "test:recommendations": "php tests/test-rwgc-recommendations.php",
     "test:all": [
@@ -60,6 +62,7 @@
       "@test:country-hydrate",
       "@test:elementor-rule-status",
       "@test:geo-content-block",
+      "@test:ab-block",
       "@test:returning-visitor",
       "@test:ai-snapshot",
       "@test:contracts",
@@ -81,6 +84,7 @@
       "@test:recommendations",
       "@test:wporg-build",
       "@test:zip-js-order",
+      "@test:zip-reproducible",
       "@test:satellite-updater"
     ]
   },

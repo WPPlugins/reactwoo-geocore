@@ -16,6 +16,14 @@ class RWGC_REST {
 	 */
 	public static function init() {
 		add_action( 'rest_api_init', array( __CLASS__, 'register_routes' ) );
+		if ( function_exists( 'add_filter' ) ) {
+			// Validation errors return before the route callback, so the callback
+			// cannot set Cache-Control. Both hooks see that result: dispatch
+			// applies rest_request_after_callbacks, and the HTTP server applies
+			// rest_post_dispatch. The request is the third argument of each.
+			add_filter( 'rest_request_after_callbacks', array( __CLASS__, 'nocache_ab_event_result' ), 10, 3 );
+			add_filter( 'rest_post_dispatch', array( __CLASS__, 'nocache_ab_event_result' ), 10, 3 );
+		}
 	}
 
 	/**
@@ -24,6 +32,8 @@ class RWGC_REST {
 	 * @return void
 	 */
 	public static function register_routes() {
+		self::register_ab_routes();
+
 		if ( ! RWGC_Settings::get( 'rest_enabled', 1 ) ) {
 			return;
 		}
@@ -246,6 +256,274 @@ class RWGC_REST {
 				'args'                => array(),
 			)
 		);
+	}
+
+	/**
+	 * Fragment mode reads the visitor's arm from this site. No other server is called.
+	 *
+	 * Registered even when the public location route is switched off. The route is
+	 * read-only and rate-limited. It has no nonce: a cached page would keep a stale one.
+	 *
+	 * @return void
+	 */
+	public static function register_ab_routes() {
+		if ( ! function_exists( 'register_rest_route' ) ) {
+			return;
+		}
+
+		register_rest_route(
+			'reactwoo-geocore/v1',
+			'/ab/render',
+			array(
+				'methods'             => 'GET',
+				'callback'            => array( __CLASS__, 'get_ab_render' ),
+				'permission_callback' => array( __CLASS__, 'permissions_ab_render' ),
+				'args'                => array(
+					'test' => array(
+						'description'       => __( 'A/B test id. A positive integer.', 'reactwoo-geocore' ),
+						'required'          => true,
+						'type'              => 'string',
+						'validate_callback' => array( 'RWGC_AB_Cache', 'rest_validate_test_param' ),
+					),
+				),
+			)
+		);
+
+		register_rest_route(
+			'reactwoo-geocore/v1',
+			'/ab/event',
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( __CLASS__, 'post_ab_event' ),
+				'permission_callback' => array( __CLASS__, 'permissions_ab_event' ),
+				'args'                => array(
+					'test' => array(
+						'description'       => __( 'A/B test id. A positive integer.', 'reactwoo-geocore' ),
+						'required'          => true,
+						'type'              => array( 'integer', 'string' ),
+						'validate_callback' => array( 'RWGC_AB_Tracker', 'rest_validate_test_param' ),
+						'sanitize_callback' => array( 'RWGC_AB_Tracker', 'rest_sanitize_test_param' ),
+					),
+					'type' => array(
+						'description' => __( 'view or conversion.', 'reactwoo-geocore' ),
+						'required'    => true,
+						'type'        => 'string',
+					),
+				),
+			)
+		);
+	}
+
+	/**
+	 * Public read. The signed cookie selects the arm; the client cannot pass one.
+	 *
+	 * @param \WP_REST_Request $request Request.
+	 * @return bool
+	 */
+	public static function permissions_ab_render( $request ) {
+		unset( $request );
+		return true;
+	}
+
+	/**
+	 * GET /ab/render?test= — no-store HTML for the assigned arm.
+	 *
+	 * @param \WP_REST_Request $request Request.
+	 * @return \WP_REST_Response|array<string, mixed>
+	 */
+	public static function get_ab_render( $request ) {
+		$test_id = null;
+		if ( is_object( $request ) && method_exists( $request, 'get_param' ) ) {
+			$test_id = $request->get_param( 'test' );
+		}
+		$built = class_exists( 'RWGC_AB_Cache', false )
+			? RWGC_AB_Cache::build_render_response( $test_id )
+			: array(
+				'status'  => 404,
+				'headers' => array(
+					'Cache-Control' => 'no-store, private',
+				),
+				'body'    => array(
+					'code'    => 'rwgc_ab_not_running',
+					'message' => __( 'That A/B test is not running.', 'reactwoo-geocore' ),
+				),
+			);
+
+		if ( function_exists( 'do_action' ) ) {
+			do_action( 'litespeed_control_set_nocache', 'reactwoo-geocore A/B render' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- LiteSpeed Cache public nocache API.
+		}
+
+		if ( class_exists( 'WP_REST_Response' ) ) {
+			$response = new \WP_REST_Response( $built['body'], (int) $built['status'] );
+			if ( method_exists( $response, 'header' ) && isset( $built['headers'] ) && is_array( $built['headers'] ) ) {
+				foreach ( $built['headers'] as $name => $value ) {
+					$response->header( $name, $value );
+				}
+			}
+			return $response;
+		}
+
+		return $built;
+	}
+
+	/**
+	 * Public write of one view or conversion. No nonce: a cached page would keep a stale one.
+	 *
+	 * The signed assignment cookie is checked in the tracker. This callback does not
+	 * authenticate a WordPress user.
+	 *
+	 * @param \WP_REST_Request $request Request.
+	 * @return bool
+	 */
+	public static function permissions_ab_event( $request ) {
+		unset( $request );
+		return true;
+	}
+
+	/**
+	 * Every /ab/event result is no-store, including core parameter errors.
+	 *
+	 * `rest_request_after_callbacks` passes `( $result, $handler, $request )`.
+	 * `rest_post_dispatch` passes `( $result, $server, $request )`.
+	 *
+	 * @param mixed $result  Route result or WP_Error.
+	 * @param mixed $unused  Handler or server. Unused.
+	 * @param mixed $request Request.
+	 * @return mixed
+	 */
+	public static function nocache_ab_event_result( $result, $unused, $request ) {
+		unset( $unused );
+		if ( ! self::is_ab_event_request( $request ) ) {
+			return $result;
+		}
+		return self::with_event_no_store( $result );
+	}
+
+	/**
+	 * @param mixed $request Request.
+	 * @return bool
+	 */
+	private static function is_ab_event_request( $request ) {
+		if ( ! is_object( $request ) || ! method_exists( $request, 'get_route' ) ) {
+			return false;
+		}
+		$route = rtrim( (string) $request->get_route(), '/' );
+		return '/reactwoo-geocore/v1/ab/event' === $route;
+	}
+
+	/**
+	 * @param mixed $result Route result or WP_Error.
+	 * @return mixed
+	 */
+	private static function with_event_no_store( $result ) {
+		if ( function_exists( 'is_wp_error' ) && is_wp_error( $result ) ) {
+			$result = self::error_to_event_response( $result );
+		}
+		$headers = class_exists( 'RWGC_AB_Tracker', false )
+			? RWGC_AB_Tracker::event_no_store_headers()
+			: array(
+				'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0, private',
+			);
+		if ( is_object( $result ) && method_exists( $result, 'header' ) ) {
+			foreach ( $headers as $name => $value ) {
+				$result->header( $name, $value );
+			}
+			return $result;
+		}
+		if ( is_array( $result ) ) {
+			if ( ! isset( $result['headers'] ) || ! is_array( $result['headers'] ) ) {
+				$result['headers'] = array();
+			}
+			foreach ( $headers as $name => $value ) {
+				$result['headers'][ $name ] = $value;
+			}
+		}
+		return $result;
+	}
+
+	/**
+	 * @param mixed $error WP_Error from core parameter checks.
+	 * @return WP_REST_Response|array<string, mixed>
+	 */
+	private static function error_to_event_response( $error ) {
+		$status = 400;
+		$data   = array( 'status' => 400 );
+		if ( is_object( $error ) && method_exists( $error, 'get_error_data' ) ) {
+			$stored = $error->get_error_data();
+			if ( is_array( $stored ) ) {
+				$data = $stored;
+				if ( isset( $stored['status'] ) ) {
+					$status = (int) $stored['status'];
+				}
+			}
+		}
+		$body = array(
+			'code'    => is_object( $error ) && method_exists( $error, 'get_error_code' ) ? (string) $error->get_error_code() : 'rest_invalid_param',
+			'message' => is_object( $error ) && method_exists( $error, 'get_error_message' ) ? (string) $error->get_error_message() : '',
+			'data'    => $data,
+		);
+		if ( class_exists( 'WP_REST_Response' ) ) {
+			return new WP_REST_Response( $body, $status );
+		}
+		return array(
+			'status'  => $status,
+			'headers' => array(),
+			'body'    => $body,
+		);
+	}
+
+	/**
+	 * POST /ab/event {test, type}. The response is not stored.
+	 *
+	 * @param \WP_REST_Request $request Request.
+	 * @return \WP_REST_Response|array<string, mixed>
+	 */
+	public static function post_ab_event( $request ) {
+		$test = null;
+		$type = null;
+		if ( is_object( $request ) && method_exists( $request, 'get_param' ) ) {
+			$test = $request->get_param( 'test' );
+			$type = $request->get_param( 'type' );
+		}
+		if ( ( null === $test || null === $type ) && is_object( $request ) && method_exists( $request, 'get_json_params' ) ) {
+			$json = $request->get_json_params();
+			if ( is_array( $json ) ) {
+				if ( null === $test && array_key_exists( 'test', $json ) ) {
+					$test = $json['test'];
+				}
+				if ( null === $type && array_key_exists( 'type', $json ) ) {
+					$type = $json['type'];
+				}
+			}
+		}
+		$built = class_exists( 'RWGC_AB_Tracker', false )
+			? RWGC_AB_Tracker::build_event_response( $test, $type )
+			: array(
+				'status'  => 404,
+				'headers' => array(
+					'Cache-Control' => 'no-store, private',
+				),
+				'body'    => array(
+					'code'    => 'rwgc_ab_not_running',
+					'message' => __( 'That A/B test is not running.', 'reactwoo-geocore' ),
+				),
+			);
+
+		if ( function_exists( 'do_action' ) ) {
+			do_action( 'litespeed_control_set_nocache', 'reactwoo-geocore A/B event' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- LiteSpeed Cache public nocache API.
+		}
+
+		if ( class_exists( 'WP_REST_Response' ) ) {
+			$response = new \WP_REST_Response( $built['body'], (int) $built['status'] );
+			if ( method_exists( $response, 'header' ) && isset( $built['headers'] ) && is_array( $built['headers'] ) ) {
+				foreach ( $built['headers'] as $name => $value ) {
+					$response->header( $name, $value );
+				}
+			}
+			return $response;
+		}
+
+		return $built;
 	}
 
 	/**
