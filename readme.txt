@@ -4,7 +4,7 @@ Tags: geo, geolocation, country, location, block
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.9.30
+Stable tag: 1.9.31
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -97,6 +97,10 @@ No. Geo Core runs without WooCommerce. The optional **Geo Commerce** product (se
 
 WordPress.org installations of Geo Core update from WordPress.org. That build does not contact api.reactwoo.com for updates, and it does not update other plugins. The separate ReactWoo release channel (for existing customers) checks api.reactwoo.com for Geo Core only. Commercial add-ons update themselves.
 
+= Does the AI assistant referral rule work behind a page cache? =
+
+Yes, with one limit you should know about. A visit counts as an AI referral from this request's `Referer` header or `utm_source` value only. Many cache layers remove `utm_*` from the query string before WordPress runs (for example LiteSpeed Cache "Drop Query String", or a CDN rule), so the server never sees `utm_source`. Referrer matching is not affected. For pages that use an AI referral rule in the default Server cache mode, a small script on your site (printed in the footer, including when a Geo Content block is hidden on the first view) reads `utm_source` in the browser and, only when the server did not see it, reloads the page once with an `rwgc_air_utm` value so the rule can match. Those pages are already marked not cacheable. In Fragment cache mode the page stays cached and the script marks the page for client-side changes instead. If a cache layer also strips `rwgc_air_utm`, the rule falls back to the referrer only. Many assistants and in-app browsers send neither signal, so counts are a lower bound.
+
 = Does Geo Core send visitor analytics? =
 
 Not unless an administrator opts in on the ReactWoo Cloud screen. That choice is off by default. See External services.
@@ -168,6 +172,14 @@ Off by default. An administrator must enable “Share anonymous experience event
 == Changelog ==
 
 Recent releases are listed here. Older notes: https://github.com/reactwoo/reactwoo-geocore/blob/main/CHANGELOG.md and the history of this file on GitHub.
+
+= 1.9.31 =
+* New: AI assistant referral visibility condition (ChatGPT, Claude, Perplexity, Gemini, Copilot, Grok, DeepSeek…), including an Any AI assistant preset. A visit matches from this request's Referer or utm_source only.
+* New: optional session persistence so later pages in the same visit still match (Settings → General → AI referral; off by default, respects Global Privacy Control).
+* New: in Server cache mode, when a cache layer has stripped utm_source, a small script reloads the page once so the rule can still match.
+* New: Grok and DeepSeek are first-class assistants. Grok also matches the Grok surface on X (x.com/i/grok); plain x.com does not. DeepSeek matches chat.deepseek.com.
+* Fixed: the one-time reload still runs when a Geo Content block is hidden on the first view.
+* Changed: official ReactWoo and WordPress.org zips never include Composer development packages.
 
 = 1.9.30 =
 * Changed: the three read-only WordPress Abilities are now flagged as public for the WordPress MCP Adapter's default server, so its MCP clients can list them. Only administrators can run them. The older readme line that said they were already visible has been corrected.
@@ -365,6 +377,9 @@ Recent releases are listed here. Older notes: https://github.com/reactwoo/reactw
 * **Gate D:** Request-time Decision Runtime evaluates the cached Cloud manifest for Experience Slots. Portal `op`/`type` conditions alias to `operator`/`capability`. No Cloud HTTP on the visitor path.
 
 == Upgrade Notice ==
+
+= 1.9.31 =
+Adds an AI assistant referral visibility condition (ChatGPT, Claude, Perplexity, Gemini, Copilot, Grok, DeepSeek…) and fixes the first-view reload when a cache layer has stripped utm_source.
 
 = 1.9.30 =
 Fixes backslashes being stripped when a page with an A/B Test or Experience Slot block is saved, and lets MCP clients list the read-only Abilities.
